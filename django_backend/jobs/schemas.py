@@ -3,8 +3,8 @@ from pydantic import BaseModel
 
 class ResumeInfo(BaseModel):
     full_name: str
-    email: str | None = None
-    phone: str | None = None
+    email: str
+    phone: str
     skills: list[str]
     latest_job_title: str
     company: str
