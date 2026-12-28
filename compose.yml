@@ -6,9 +6,9 @@ services:
       dockerfile: ./django_backend/Dockerfile
     image: jobsmartai-django
     command: >
-        sh -c "
-        python manage.py migrate &&
-        daphne -b 0.0.0.0 -p 8000 jobsmartai.asgi:application"
+      sh -c "
+      python manage.py migrate &&
+      daphne -b 0.0.0.0 -p 8000 config.asgi:application"
     ports:
       - "8090:8000"
     env_file: ./django_backend/.env
@@ -55,7 +55,7 @@ services:
     image: jobsmartai-django
     environment:
       LOG_FILE: celery.log
-    command: celery -A jobsmartai worker -l info
+    command: celery -A config worker -l info
     env_file: ./django_backend/.env
     volumes:
       - ./django_backend/logs:/app/logs
@@ -74,7 +74,7 @@ services:
 
   celery-beat:
     image: jobsmartai-django
-    command: celery -A jobsmartai beat -l info
+    command: celery -A config beat -l info
     env_file: ./django_backend/.env
     environment:
       LOG_FILE: beat.log
