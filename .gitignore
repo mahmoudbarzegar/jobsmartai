@@ -12,3 +12,4 @@
 __pycache__/
 *.pyc
 /django_backend/.env
+/django_backend/logs/*
