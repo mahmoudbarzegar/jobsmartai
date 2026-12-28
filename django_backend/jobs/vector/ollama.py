@@ -163,28 +163,28 @@ def answer_question(
     resume_filters: dict[str, str],
     job_filters: dict[str, str],
 ) -> str:
-    try:
-        context_chunks = retrieve_chunks(question, resume_id, job_id, resume_filters, job_filters, top_k)
-        context = "\n\n".join(context_chunks)
 
-        prompt = f"""
-        Answer the question using ONLY the context below. If the answer isn't in the context, say so.
+    context_chunks = retrieve_chunks(question, resume_id, job_id, resume_filters, job_filters, top_k)
+    context = "\n\n".join(context_chunks)
 
-        Context:
-        {context}
+    prompt = f"""
+    Answer the question using ONLY the context below. If the answer isn't in the context, say so.
 
-        Question: {question}
-        """
+    Context:
+    {context}
 
-        response = requests.post(
-            OLLAMA_URL,
-            json={"model": settings.OLLAMA_MODEL, "prompt": prompt, "stream": False},
-            timeout=900,
-        )
-        return response.json()["response"]
-    except Exception as e:
-        logging.error(f"Exception in searching jobs, {str(e)}", exc_info=True)
-        return str(e)
+    Question: {question}
+    """
+    response = requests.post(
+        OLLAMA_URL,
+        json={"model": settings.OLLAMA_MODEL, "prompt": prompt, "stream": False},
+        timeout=900,
+    )
+
+    response.raise_for_status()
+
+    return response.json()["response"]
+
 
 
 if __name__ == "__main__":
