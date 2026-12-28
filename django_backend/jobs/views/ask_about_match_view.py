@@ -4,6 +4,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.shortcuts import get_object_or_404
 
 from ..models import JobModel, ResumeModel
 from ..serializers import AskAboutMatchRequestSerializer, AskAboutMatchResponseSerializer
@@ -23,22 +24,29 @@ class AskAboutMatchView(APIView):
     )
     def post(self, request, resume_id, job_id):
         try:
-            resume = ResumeModel.objects.get(id=resume_id)
-            job = JobModel.objects.get(id=job_id)
+            serializer = AskAboutMatchRequestSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            data = serializer.validated_data
+
+            resume = get_object_or_404(ResumeModel, id=resume_id)
+            job = get_object_or_404(JobModel, id=job_id)
 
             if not is_ingested(resume_id, job_id):
                 ingest_job(job=job)
                 ingest_resume(resume=resume)
 
             answer = answer_question(
-                question=request.data["question"],
+                question=data["question"],
                 resume_id=resume_id,
                 job_id=job_id,
-                resume_filters=request.data["resume_filters"],
-                job_filters=request.data["job_filters"],
-                top_k=request.data["top_k"],
+                resume_filters=data["resume_filters"],
+                job_filters=data["job_filters"],
+                top_k=data["top_k"],
             )
             return Response(data={"status": "success", "result": {"answer": answer}}, status=status.HTTP_200_OK)
-        except Exception as e:
-            logging.error(f"Exception in searching jobs, {str(e)}", exc_info=True)
-            return Response({"status:": "error", "error_message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            logging.exception("AskAboutMatchView failed")
+            return Response(
+                {"status": "error", "error_message": "Could not answer the question"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
