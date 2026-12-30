@@ -20,23 +20,35 @@ def analyze_subject_with_ollama[T: BaseModel](subject_text: str, subject_type: s
     {subject_type.capitalize()}:
     {subject_text}
     """
-
     response = requests.post(
-        OLLAMA_URL,
+        f"{settings.LLM_BASE_URL.rstrip('/')}/chat/completions",
+        headers={
+            "Authorization": f"Bearer {settings.LLM_API_KEY}",
+            "Content-Type": "application/json",
+        },
         json={
-            "model": settings.OLLAMA_MODEL,
-            "prompt": prompt,
+            "model": settings.LLM_MODEL,
+            "messages": [
+                {"role": "user", "content": prompt}
+            ],
             "stream": False,
-            "format": subject_schema.model_json_schema(),  # <-- this is the enforcement
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "subject_schema",
+                    "strict": True,
+                    "schema": subject_schema.model_json_schema(),
+                },
+            },
         },
         timeout=900,
     )
 
-    if response.status_code == 200:
-        raw_json = response.json()["response"]
-        return subject_schema.model_validate_json(raw_json)  # parses AND validates
-
-    raise RuntimeError("Could not process subject")
+    logging.info("LLM status: %s", response.status_code)
+    logging.info("LLM response: %s", response.text[:3000])
+    response.raise_for_status()
+    content = response.json()["choices"][0]["message"]["content"]
+    return subject_schema.model_validate_json(content)
 
 
 def parse_ollama_json_response(response_text: Any) -> Any:
@@ -176,8 +188,18 @@ def answer_question(
     Question: {question}
     """
     response = requests.post(
-        OLLAMA_URL,
-        json={"model": settings.OLLAMA_MODEL, "prompt": prompt, "stream": False},
+        f"{settings.LLM_BASE_URL.rstrip('/')}/chat/completions",
+        headers={
+            "Authorization": f"Bearer {settings.LLM_API_KEY}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": settings.LLM_MODEL,
+            "messages": [
+                {"role": "user", "content": prompt}
+            ],
+            "stream": False,
+        },
         timeout=900,
     )
 
